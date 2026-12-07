@@ -73,6 +73,7 @@
     carregar();
     desenhar(alvo, true);
   }
+  const borrao = document.createElement("canvas"), nitido = document.createElement("canvas");
   function desenhar(i, forcar) {
     if (i === atual && !forcar) return;
     const im = maisProximo(i);
@@ -80,24 +81,34 @@
     atual = i;
     const W = canvas.width, H = canvas.height, iw = im.naturalWidth, ih = im.naturalHeight;
     ctx.fillStyle = "#0a0605"; ctx.fillRect(0, 0, W, H);
-    let s, x, y;
     if (W / H >= 1) {               // tela larga: cobre tudo
-      s = Math.max(W / iw, H / ih);
-      x = (W - iw * s) / 2; y = (H - ih * s) / 2;
-    } else {                        // celular: foca no espeto, que fica no centro do quadro
-      s = W / iw;                    // quadro alto feito para celular: ocupa a largura toda
-      x = 0; y = H * (0.45 - 0.07 * alvo / (total - 1)) - (ih * s) / 2;  // sobe devagar com a rolagem
+      const s = Math.max(W / iw, H / ih);
+      ctx.drawImage(im, (W - iw * s) / 2, (H - ih * s) / 2, iw * s, ih * s);
+      return;
     }
-    ctx.drawImage(im, x, y, iw * s, ih * s);
-    if (W / H < 1) {                // funde as bordas do quadro no fundo
-      const top = Math.max(y, 0), bot = Math.min(y + ih * s, H), f = H * 0.12;
-      let g = ctx.createLinearGradient(0, top, 0, top + f);
-      g.addColorStop(0, "#0a0605"); g.addColorStop(1, "rgba(10,6,5,0)");
-      ctx.fillStyle = g; ctx.fillRect(0, top, W, f);
-      g = ctx.createLinearGradient(0, bot - f, 0, bot);
-      g.addColorStop(0, "rgba(10,6,5,0)"); g.addColorStop(1, "#0a0605");
-      ctx.fillStyle = g; ctx.fillRect(0, bot - f, W, f);
-    }
+    // celular: fundo = o próprio quadro desfocado cobrindo a tela toda (sem faixa preta),
+    // e por cima o quadro nítido na largura da tela, com as bordas fundidas
+    borrao.width = 36; borrao.height = Math.round(36 * H / W);
+    const bctx = borrao.getContext("2d");
+    bctx.drawImage(im, 0, 0, borrao.width, borrao.height);   // esticado: céu em cima, brasa embaixo
+    ctx.save(); ctx.imageSmoothingQuality = "high";
+    ctx.globalAlpha = 0.85; ctx.drawImage(borrao, 0, 0, W, H); ctx.restore();
+    const s = W / iw, dh = ih * s;
+    const y = Math.round(H * (0.45 - 0.07 * alvo / (total - 1)) - dh / 2);   // sobe devagar com a rolagem
+    nitido.width = W; nitido.height = Math.round(dh);
+    const n = nitido.getContext("2d");
+    n.globalCompositeOperation = "source-over";
+    n.drawImage(im, 0, 0, W, dh);
+    n.globalCompositeOperation = "destination-in";
+    const g = n.createLinearGradient(0, 0, 0, dh);
+    g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(0.16, "#000");
+    g.addColorStop(0.84, "#000"); g.addColorStop(1, "rgba(0,0,0,0)");
+    n.fillStyle = g; n.fillRect(0, 0, W, dh);
+    ctx.drawImage(nitido, 0, y);
+    // escurece levemente o fim da tela para os textos
+    const v = ctx.createLinearGradient(0, H * 0.55, 0, H);
+    v.addColorStop(0, "rgba(10,6,5,0)"); v.addColorStop(1, "rgba(10,6,5,.55)");
+    ctx.fillStyle = v; ctx.fillRect(0, H * 0.55, W, H * 0.45);
   }
   function progresso() {
     const r = secao.getBoundingClientRect();
@@ -183,11 +194,84 @@
   // painel do pedido
   const painel = document.createElement("div");
   painel.className = "pedido"; painel.hidden = true;
-  painel.innerHTML = `<div class="pedido-lista" hidden></div>
+  painel.innerHTML = `<div class="pedido-lista" hidden>
+      <ul class="pedido-itens"></ul>
+      <div class="pedido-fim"><span>Total <b class="pedido-soma"></b></span></div>
+      <form class="entrega" novalidate>
+        <h4>Entrega</h4>
+        <label>Seu nome<input name="nome" autocomplete="name" placeholder="Como podemos te chamar?"></label>
+        <label><span>Endereço<span class="obg">*</span></span><input name="endereco" autocomplete="street-address" placeholder="Rua, número, bairro" required></label>
+        <label>Ponto de referência<input name="referencia" placeholder="Ex.: perto da praça, casa azul"></label>
+        <fieldset><legend>Forma de pagamento<span class="obg">*</span></legend>
+          <div class="pags">
+            <label class="pag"><input type="radio" name="pagamento" value="Pix" required><span>Pix</span></label>
+            <label class="pag"><input type="radio" name="pagamento" value="Cartão"><span>Cartão</span></label>
+            <label class="pag"><input type="radio" name="pagamento" value="Dinheiro"><span>Dinheiro</span></label>
+          </div>
+        </fieldset>
+        <label class="troco" hidden>Troco para quanto?<input name="troco" inputmode="decimal" placeholder="Ex.: 50"></label>
+        <label>Observação<input name="obs" placeholder="Ex.: sem vinagrete, carne bem passada"></label>
+        <p class="aviso" hidden>Preencha o endereço e escolha a forma de pagamento.</p>
+        ${S.whatsapp ? `<button type="submit" class="enviar">Enviar pedido pelo WhatsApp</button>` : `<span class="enviar off">Envio pelo WhatsApp em breve</span>`}
+      </form>
+    </div>
     <div class="pedido-barra"><button type="button" class="pedido-ver"><b class="pedido-qtd"></b><span>Ver pedido</span><b class="pedido-total"></b></button></div>`;
   document.body.appendChild(painel);
-  const pl = painel.querySelector(".pedido-lista");
+  const pl = painel.querySelector(".pedido-lista"), ul = painel.querySelector(".pedido-itens"), form = painel.querySelector(".entrega");
   painel.querySelector(".pedido-ver").addEventListener("click", () => { pl.hidden = !pl.hidden; painel.classList.toggle("aberto", !pl.hidden); });
+  // lembra os dados de entrega no aparelho do cliente
+  let dados = {};
+  try { dados = JSON.parse(localStorage.getItem("entrega") || "{}"); } catch (e) {}
+  [...form.elements].forEach(el => {
+    if (!el.name || dados[el.name] == null) return;
+    if (el.type === "radio") el.checked = el.value === dados[el.name]; else el.value = dados[el.name];
+  });
+  const trocoBox = form.querySelector(".troco");
+  function lerForm() {
+    const f = Object.fromEntries(new FormData(form).entries());
+    trocoBox.hidden = f.pagamento !== "Dinheiro";
+    return f;
+  }
+  form.addEventListener("input", () => {
+    const f = lerForm();
+    try { localStorage.setItem("entrega", JSON.stringify(f)); } catch (e) {}
+    if ((f.endereco || "").trim()) form.querySelector("[name=endereco]").classList.remove("erro");
+    if (f.pagamento) form.querySelector("fieldset").classList.remove("erro");
+    if ((f.endereco || "").trim() && f.pagamento) form.querySelector(".aviso").hidden = true;
+  });
+  lerForm();
+  form.addEventListener("submit", ev => {
+    ev.preventDefault();
+    const f = lerForm(), aviso = form.querySelector(".aviso");
+    const falta = !(f.endereco || "").trim() || !f.pagamento;
+    form.querySelector("[name=endereco]").classList.toggle("erro", !(f.endereco || "").trim());
+    form.querySelector("fieldset").classList.toggle("erro", !f.pagamento);
+    if (falta) { aviso.hidden = false; return; }
+    const tot = pedido.reduce((a, x) => a + x.qtd * x.preco, 0);
+    let pag = f.pagamento;
+    if (pag === "Dinheiro" && (f.troco || "").trim()) {
+      const t = reais(f.troco);
+      pag += t ? ` (troco para ${fmt(t)})` : ` (troco: ${f.troco.trim()})`;
+    } else if (pag === "Dinheiro") pag += " (sem troco)";
+    const linhas = [
+      `🔥 *NOVO PEDIDO · ${S.nome.toUpperCase()}*`,
+      "",
+      "🍢 *Itens*",
+      ...pedido.map(x => `▪️ ${x.qtd}x ${x.nome}  ·  ${fmt(x.qtd * x.preco)}`),
+      "",
+      `💰 *Total: ${fmt(tot)}*`,
+      "",
+      "🛵 *Entrega*",
+      ...(f.nome && f.nome.trim() ? [`👤 Nome: ${f.nome.trim()}`] : []),
+      `📍 Endereço: ${f.endereco.trim()}`,
+      ...(f.referencia && f.referencia.trim() ? [`🧭 Referência: ${f.referencia.trim()}`] : []),
+      `💳 Pagamento: ${pag}`,
+      ...(f.obs && f.obs.trim() ? ["", `📝 Obs.: ${f.obs.trim()}`] : []),
+      "",
+      "_Pedido feito pelo cardápio online_"
+    ];
+    window.open(`https://wa.me/${S.whatsapp}?text=${encodeURIComponent(linhas.join("\n"))}`, "_blank", "noopener");
+  });
   function salvar() {
     pedido = pedido.filter(x => x.qtd > 0);
     try { localStorage.setItem("pedido", JSON.stringify(pedido)); } catch (e) {}
@@ -196,13 +280,11 @@
     if (!q) { pl.hidden = true; painel.classList.remove("aberto"); }
     painel.querySelector(".pedido-qtd").textContent = q + (q === 1 ? " item" : " itens");
     painel.querySelector(".pedido-total").textContent = fmt(tot);
-    const msg = `Olá! Quero fazer um pedido:\n${pedido.map(x => `${x.qtd}x ${x.nome} - ${fmt(x.qtd * x.preco)}`).join("\n")}\nTotal: ${fmt(tot)}`;
-    pl.innerHTML = `<ul>${pedido.map((x, i) => `<li><span class="pn">${esc(x.nome)}</span>
+    painel.querySelector(".pedido-soma").textContent = fmt(tot);
+    ul.innerHTML = pedido.map((x, i) => `<li><span class="pn">${esc(x.nome)}</span>
         <span class="pq"><button type="button" data-i="${i}" data-d="-1" aria-label="Tirar um">−</button><b>${x.qtd}</b><button type="button" data-i="${i}" data-d="1" aria-label="Pôr mais um">+</button></span>
-        <span class="pp">${fmt(x.qtd * x.preco)}</span></li>`).join("")}</ul>
-      <div class="pedido-fim"><span>Total <b>${fmt(tot)}</b></span>
-      ${S.whatsapp ? `<a class="enviar" target="_blank" rel="noopener" href="https://wa.me/${S.whatsapp}?text=${encodeURIComponent(msg)}">Enviar pelo WhatsApp</a>` : `<span class="enviar off">Envio pelo WhatsApp em breve</span>`}</div>`;
-    pl.querySelectorAll("[data-d]").forEach(b => b.addEventListener("click", () => { pedido[+b.dataset.i].qtd += +b.dataset.d; salvar(); }));
+        <span class="pp">${fmt(x.qtd * x.preco)}</span></li>`).join("");
+    ul.querySelectorAll("[data-d]").forEach(b => b.addEventListener("click", () => { pedido[+b.dataset.i].qtd += +b.dataset.d; salvar(); }));
   }
   salvar();
   document.querySelectorAll(".aba").forEach(a => a.addEventListener("click", () => {

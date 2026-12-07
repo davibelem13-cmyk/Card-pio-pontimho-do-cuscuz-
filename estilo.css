@@ -229,3 +229,25 @@ body.tem-pedido .rodape{padding-bottom:90px}
 @media (max-width:820px){.momento,.momento.visivel{transform:none}}
 .final,.final.visivel{transform:none}
 @media (max-width:820px){.intro,.intro.visivel{transform:none}}
+/* fechamento do pedido */
+.pedido-lista{max-height:78vh}
+.pedido-fim{border-bottom:1px solid var(--linha);padding-bottom:12px}
+.entrega{display:flex;flex-direction:column;gap:12px;padding-top:14px}
+.entrega h4{font-family:var(--f-titulo);font-weight:800;font-size:20px;letter-spacing:.12em;text-transform:uppercase;color:var(--chama);margin:0}
+.entrega label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--cinza)}
+.entrega input:not([type=radio]){font:16px var(--f-texto);color:var(--creme);background:#0a0605;border:1px solid var(--linha);border-radius:8px;padding:12px;text-transform:none;letter-spacing:0}
+.entrega input:focus{outline:none;border-color:var(--chama)}
+.entrega fieldset{border:0;padding:0;margin:0}
+.entrega legend{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--cinza);margin-bottom:6px}
+.obg{color:var(--chama);margin-left:3px}
+.pags{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pag{position:relative}
+.pag input{position:absolute;opacity:0;inset:0}
+.pag span{display:block;text-align:center;padding:12px 6px;border:1px solid var(--linha);border-radius:8px;color:var(--creme);font-size:14px;letter-spacing:.02em;text-transform:none}
+.pag input:checked+span{border-color:var(--chama);background:rgba(255,90,20,.16);color:var(--ouro)}
+.pag input:focus-visible+span{outline:2px solid var(--chama)}
+.troco[hidden]{display:none}
+.entrega .erro,.entrega fieldset.erro .pag span{border-color:#ff4d3a}
+.aviso{margin:0;font-size:13px;color:#ff8a70}
+.aviso[hidden]{display:none}
+.entrega .enviar{border:0;cursor:pointer;width:100%;padding:16px;font-size:14px;letter-spacing:.06em;text-transform:uppercase;text-align:center}
