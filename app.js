@@ -97,11 +97,11 @@
     const curso = secao.offsetHeight - innerHeight;
     return Math.min(Math.max(-r.top / curso, 0), 1);
   }
-  let pedido = false;
+  let agendado = false;
   function rolar() {
-    if (pedido) return; pedido = true;
+    if (agendado) return; agendado = true;
     requestAnimationFrame(() => {
-      pedido = false;
+      agendado = false;
       const p = progresso();
       alvo = Math.min(total - 1, Math.round(p * (total - 1)));
       desenhar(alvo);
@@ -116,32 +116,81 @@
   /* ---------- Cardápio: nome de um lado, foto do outro ---------- */
   const lista = document.getElementById("lista");
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  function card(it) {
+  const reais = t => parseFloat(String(t).replace(/[^\d,]/g, "").replace(",", ".")) || 0;
+  const fmt = v => "R$ " + v.toFixed(2).replace(".", ",");
+  let pedido = [];
+  try { pedido = JSON.parse(localStorage.getItem("pedido") || "[]"); } catch (e) {}
+  const itens = {};
+  function card(it, gi, ii, aba) {
+    const id = `${aba}-${gi}-${ii}`; itens[id] = it;
     const tam = it.tamanhos
-      ? `<div class="tams">${it.tamanhos.map(([n, p]) => `<span><em>${esc(n)}</em>${esc(p)}</span>`).join("")}</div>`
+      ? `<div class="tams" role="radiogroup" aria-label="Tamanho">${it.tamanhos.map(([n, p], k) => `<button type="button" class="tam${k === 0 ? " sel" : ""}" data-k="${k}" aria-pressed="${k === 0}"><em>${esc(n)}</em>${esc(p)}</button>`).join("")}</div>`
       : `<span class="preco">${esc(it.preco)}</span>`;
     const foto = it.imagem
       ? `<img src="${esc(it.imagem)}" alt="${esc(it.nome)}" loading="lazy">`
       : `<span class="sem-foto">${esc(it.nome.charAt(0))}</span>`;
-    return `<button type="button" class="prato" aria-expanded="false">
+    return `<div class="prato" data-id="${id}" aria-expanded="false">
       <span class="prato-txt">
         <span class="prato-nome">${esc(it.nome)}${it.selo ? ` <i class="selo">${esc(it.selo)}</i>` : ""}</span>
         ${it.descricao ? `<span class="prato-desc">${esc(it.descricao)}</span>` : ""}
         ${tam}
+        <button type="button" class="add">Adicionar ao pedido</button>
       </span>
-      <span class="prato-foto">${foto}</span>
-    </button>`;
+      <button type="button" class="prato-foto" aria-label="Ampliar foto de ${esc(it.nome)}">${foto}</button>
+    </div>`;
   }
   function montar(aba) {
-    lista.innerHTML = (C[aba] || []).map(g =>
-      `<section class="grupo"><h3>${esc(g.grupo)}</h3><div class="pratos">${g.itens.map(card).join("")}</div></section>`
+    lista.innerHTML = (C[aba] || []).map((g, gi) =>
+      `<section class="grupo"><h3>${esc(g.grupo)}</h3><div class="pratos">${g.itens.map((it, ii) => card(it, gi, ii, aba)).join("")}</div></section>`
     ).join("");
-    lista.querySelectorAll(".prato").forEach(b => b.addEventListener("click", () => {
-      const abrir = b.getAttribute("aria-expanded") !== "true";
-      lista.querySelectorAll(".prato[aria-expanded=true]").forEach(x => x.setAttribute("aria-expanded", "false"));
-      b.setAttribute("aria-expanded", String(abrir));
-    }));
+    lista.querySelectorAll(".prato").forEach(c => {
+      c.querySelector(".prato-foto").addEventListener("click", () => {
+        const abrir = c.getAttribute("aria-expanded") !== "true";
+        lista.querySelectorAll(".prato[aria-expanded=true]").forEach(x => x.setAttribute("aria-expanded", "false"));
+        c.setAttribute("aria-expanded", String(abrir));
+      });
+      c.querySelectorAll(".tam").forEach(t => t.addEventListener("click", () => {
+        c.querySelectorAll(".tam").forEach(x => { x.classList.toggle("sel", x === t); x.setAttribute("aria-pressed", x === t); });
+      }));
+      const b = c.querySelector(".add");
+      b.addEventListener("click", () => {
+        const it = itens[c.dataset.id];
+        let nome = it.nome, preco = reais(it.preco);
+        const sel = c.querySelector(".tam.sel");
+        if (sel) { const [n, p] = it.tamanhos[+sel.dataset.k]; nome += ` (${n})`; preco = reais(p); }
+        const ja = pedido.find(x => x.nome === nome);
+        ja ? ja.qtd++ : pedido.push({ nome, preco, qtd: 1 });
+        salvar();
+        b.textContent = "Adicionado ✓"; b.classList.add("ok");
+        clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = "Adicionar ao pedido"; b.classList.remove("ok"); }, 1200);
+      });
+    });
   }
+  // painel do pedido
+  const painel = document.createElement("div");
+  painel.className = "pedido"; painel.hidden = true;
+  painel.innerHTML = `<div class="pedido-lista" hidden></div>
+    <div class="pedido-barra"><button type="button" class="pedido-ver"><b class="pedido-qtd"></b><span>Ver pedido</span><b class="pedido-total"></b></button></div>`;
+  document.body.appendChild(painel);
+  const pl = painel.querySelector(".pedido-lista");
+  painel.querySelector(".pedido-ver").addEventListener("click", () => { pl.hidden = !pl.hidden; painel.classList.toggle("aberto", !pl.hidden); });
+  function salvar() {
+    pedido = pedido.filter(x => x.qtd > 0);
+    try { localStorage.setItem("pedido", JSON.stringify(pedido)); } catch (e) {}
+    const q = pedido.reduce((a, x) => a + x.qtd, 0), tot = pedido.reduce((a, x) => a + x.qtd * x.preco, 0);
+    painel.hidden = q === 0; document.body.classList.toggle("tem-pedido", q > 0);
+    if (!q) { pl.hidden = true; painel.classList.remove("aberto"); }
+    painel.querySelector(".pedido-qtd").textContent = q + (q === 1 ? " item" : " itens");
+    painel.querySelector(".pedido-total").textContent = fmt(tot);
+    const msg = `Olá! Quero fazer um pedido:\n${pedido.map(x => `${x.qtd}x ${x.nome} - ${fmt(x.qtd * x.preco)}`).join("\n")}\nTotal: ${fmt(tot)}`;
+    pl.innerHTML = `<ul>${pedido.map((x, i) => `<li><span class="pn">${esc(x.nome)}</span>
+        <span class="pq"><button type="button" data-i="${i}" data-d="-1" aria-label="Tirar um">−</button><b>${x.qtd}</b><button type="button" data-i="${i}" data-d="1" aria-label="Pôr mais um">+</button></span>
+        <span class="pp">${fmt(x.qtd * x.preco)}</span></li>`).join("")}</ul>
+      <div class="pedido-fim"><span>Total <b>${fmt(tot)}</b></span>
+      ${S.whatsapp ? `<a class="enviar" target="_blank" rel="noopener" href="https://wa.me/${S.whatsapp}?text=${encodeURIComponent(msg)}">Enviar pelo WhatsApp</a>` : `<span class="enviar off">Envio pelo WhatsApp em breve</span>`}</div>`;
+    pl.querySelectorAll("[data-d]").forEach(b => b.addEventListener("click", () => { pedido[+b.dataset.i].qtd += +b.dataset.d; salvar(); }));
+  }
+  salvar();
   document.querySelectorAll(".aba").forEach(a => a.addEventListener("click", () => {
     document.querySelectorAll(".aba").forEach(x => { x.classList.toggle("ativa", x === a); x.setAttribute("aria-selected", x === a); });
     montar(a.dataset.aba);
