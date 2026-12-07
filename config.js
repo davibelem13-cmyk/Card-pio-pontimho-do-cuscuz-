@@ -5,7 +5,7 @@ window.SITE = {
   desde: "2013",
   delivery: true,
   logo: "",                              // PENDENTE: ex. "assets/logo.png" (vazio = nome em tipografia)
-  whatsapp: "",                          // PENDENTE: só números com DDD, ex. "5511999999999"
+  whatsapp: "5587991704414",                          // (87) 99170-4414
   mensagemWhatsapp: "Olá! Vi o cardápio no site e quero fazer um pedido.",
   instagram: "",                         // PENDENTE: ex. "https://instagram.com/perfil"
   endereco: "Saída para Cabrobó",

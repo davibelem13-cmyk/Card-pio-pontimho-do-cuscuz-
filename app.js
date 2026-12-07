@@ -59,10 +59,15 @@
     }
     return null;
   }
+  // no celular a barra de endereço some/aparece ao rolar e muda a altura da tela;
+  // só redimensiona quando a LARGURA muda, para o vídeo não dar "pulo"
+  let largura = 0, altura = 0;
   function ajustar() {
+    if (innerWidth === largura && movel()) return;
+    largura = innerWidth; altura = canvas.clientHeight || innerHeight;
     const dpr = Math.min(devicePixelRatio || 1, 2);
-    canvas.width = Math.round(innerWidth * dpr);
-    canvas.height = Math.round(innerHeight * dpr);
+    canvas.width = Math.round((canvas.clientWidth || innerWidth) * dpr);
+    canvas.height = Math.round(altura * dpr);
     carregar();
     desenhar(alvo, true);
   }
@@ -78,8 +83,8 @@
       s = Math.max(W / iw, H / ih);
       x = (W - iw * s) / 2; y = (H - ih * s) / 2;
     } else {                        // celular: foca no espeto, que fica no centro do quadro
-      s = Math.max(W / (iw * 0.56), H * 0.62 / ih);
-      x = (W - iw * s) / 2; y = H * 0.40 - (ih * s) / 2;
+      s = W / (iw * 0.56);          // largura fixa: o espeto não cresce nem encolhe
+      x = (W - iw * s) / 2; y = H * 0.38 - (ih * s) / 2;
     }
     ctx.drawImage(im, x, y, iw * s, ih * s);
     if (W / H < 1) {                // funde as bordas do quadro no fundo
