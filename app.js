@@ -28,7 +28,9 @@
   const barra = document.getElementById("progresso");
   const momentos = [...document.querySelectorAll("[data-momento]")].map(el => {
     const [a, b] = el.dataset.momento.split(",").map(Number);
-    return { el, a, b };
+    // ponto da rolagem em que o texto está no lugar dele; antes e depois ele sobe junto com o dedo
+    const ancora = a <= 0 ? 0 : b > 1 ? 1 : (a + b) / 2;
+    return { el, a, b, ancora };
   });
   const total = S.frames.total;
   const movel = () => innerWidth <= 820;
@@ -84,7 +86,7 @@
       x = (W - iw * s) / 2; y = (H - ih * s) / 2;
     } else {                        // celular: foca no espeto, que fica no centro do quadro
       s = W / (iw * 0.56);          // largura fixa: o espeto não cresce nem encolhe
-      x = (W - iw * s) / 2; y = H * 0.38 - (ih * s) / 2;
+      x = (W - iw * s) / 2; y = H * (0.43 - 0.10 * alvo / (total - 1)) - (ih * s) / 2;  // a imagem sobe devagar com a rolagem
     }
     ctx.drawImage(im, x, y, iw * s, ih * s);
     if (W / H < 1) {                // funde as bordas do quadro no fundo
@@ -111,7 +113,14 @@
       alvo = Math.min(total - 1, Math.round(p * (total - 1)));
       desenhar(alvo);
       barra.style.width = (p * 100).toFixed(2) + "%";
-      momentos.forEach(m => m.el.classList.toggle("visivel", p >= m.a && p < m.b));
+      const curso = secao.offsetHeight - innerHeight, Hh = innerHeight;
+      momentos.forEach(m => {
+        const off = (m.ancora - p) * curso;           // anda 1:1 com a rolagem
+        const d = Math.abs(off) / Hh, op = d < 0.22 ? 1 : Math.max(0, 1 - (d - 0.22) / 0.3);
+        m.el.style.translate = `0 ${off.toFixed(1)}px`;
+        m.el.style.opacity = op.toFixed(3);
+        m.el.classList.toggle("visivel", op > 0.5);
+      });
     });
   }
   addEventListener("scroll", rolar, { passive: true });
