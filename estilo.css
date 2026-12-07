@@ -251,3 +251,7 @@ body.tem-pedido .rodape{padding-bottom:90px}
 .aviso{margin:0;font-size:13px;color:#ff8a70}
 .aviso[hidden]{display:none}
 .entrega .enviar{border:0;cursor:pointer;width:100%;padding:16px;font-size:14px;letter-spacing:.06em;text-transform:uppercase;text-align:center}
+.pedido-ok{position:fixed;left:0;right:0;margin:0 auto;bottom:24px;z-index:60;display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center;width:min(92vw,420px);padding:16px 18px;border-radius:12px;background:#1fa855;color:#fff;box-shadow:0 14px 34px -10px rgba(0,0,0,.6);animation:entra .35s ease both;transition:opacity .5s}
+.pedido-ok b{font-family:var(--f-titulo);font-size:22px;letter-spacing:.04em;text-transform:uppercase}
+.pedido-ok span{font-size:14px}
+.pedido-ok.sai{opacity:0}

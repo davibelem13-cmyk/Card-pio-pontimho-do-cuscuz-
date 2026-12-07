@@ -271,6 +271,16 @@
       "_Pedido feito pelo cardápio online_"
     ];
     window.open(`https://wa.me/${S.whatsapp}?text=${encodeURIComponent(linhas.join("\n"))}`, "_blank", "noopener");
+    // pedido enviado: limpa o carrinho (os dados de entrega ficam guardados)
+    pedido = []; salvar();
+    form.querySelector("[name=obs]").value = "";
+    aviso.hidden = true;
+    const ok = document.createElement("div");
+    ok.className = "pedido-ok"; ok.setAttribute("role", "status");
+    ok.innerHTML = "<b>Pedido enviado ✓</b><span>Finalize a conversa no WhatsApp. Obrigado!</span>";
+    document.body.appendChild(ok);
+    setTimeout(() => ok.classList.add("sai"), 3800);
+    setTimeout(() => ok.remove(), 4400);
   });
   function salvar() {
     pedido = pedido.filter(x => x.qtd > 0);
