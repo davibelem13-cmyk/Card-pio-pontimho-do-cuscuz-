@@ -85,8 +85,8 @@
       s = Math.max(W / iw, H / ih);
       x = (W - iw * s) / 2; y = (H - ih * s) / 2;
     } else {                        // celular: foca no espeto, que fica no centro do quadro
-      s = W / (iw * 0.56);          // largura fixa: o espeto não cresce nem encolhe
-      x = (W - iw * s) / 2; y = H * (0.43 - 0.10 * alvo / (total - 1)) - (ih * s) / 2;  // a imagem sobe devagar com a rolagem
+      s = W / iw;                    // quadro alto feito para celular: ocupa a largura toda
+      x = 0; y = H * (0.45 - 0.07 * alvo / (total - 1)) - (ih * s) / 2;  // sobe devagar com a rolagem
     }
     ctx.drawImage(im, x, y, iw * s, ih * s);
     if (W / H < 1) {                // funde as bordas do quadro no fundo
